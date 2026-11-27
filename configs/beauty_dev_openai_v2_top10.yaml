@@ -1,0 +1,80 @@
+# Condition C (attribution_retrieval_v2_top10): evidence-count-controlled
+# follow-up to beauty_dev_openai_v2.yaml. Everything is identical to that
+# config -- same dataset, same trained SASRec checkpoint, same retriever,
+# same generator/model, same retrieval weights/topk -- except:
+#   1. `top_m_influential` stays 3 (UNTOUCHED -- this is what B's original
+#      results used; changing it here would silently invalidate the frozen
+#      attribution_retrieval_v2 comparison on any rerun).
+#   2. A NEW key, `top_m_influential_top10: 10`, used ONLY by the new
+#      `attribution_retrieval_v2_top10` variant (see
+#      src/generate_explanations.py's topm_top10 handling).
+#   3. `variants` lists ONLY the new variant -- this run never touches B's
+#      code path or output files, and `results_dir` is a new directory so
+#      nothing gets overwritten.
+# Same prompt template as B (src/explain/prompts.py's attribution_retrieval_v2
+# branch) -- Condition C is "same mechanism, more items", not a new prompt.
+#
+# Before running: export OPENAI_API_KEY in this shell (never hardcode it
+# here or anywhere else).
+#
+# Usage:
+#   python -m src.generate_explanations --config configs/beauty_dev_openai_v2_top10.yaml
+
+dataset:
+  name: amazon_beauty_dev
+  category: Beauty_and_Personal_Care
+  hf_dataset: McAuley-Lab/Amazon-Reviews-2023
+  raw_dir: data/raw/amazon_beauty
+  processed_csv: data/processed/amazon_beauty_small.csv
+  evidence_dir: data/indices/amazon_beauty_dev
+
+preprocessing:
+  min_user_interactions: 5
+  min_item_interactions: 5
+  max_seq_len: 50
+  review_snippet_chars: 300
+
+model:
+  seq_len: 50
+  emb_dim: 128
+  n_heads: 4
+  n_layers: 2
+  dropout: 0.2
+  backbone: sasrec
+
+training:
+  batch_size: 128
+  lr: 0.001
+  epochs: 10
+  num_neg: 1
+  weight_decay: 0.0
+  mask_prob: 0.2
+  seeds: [42]
+
+explanation:
+  retriever_model: sentence-transformers/all-MiniLM-L6-v2
+  generator_backend: openai
+  generator_model: gpt-4o-mini
+  ig_steps: 32
+  top_m_influential: 3           # UNCHANGED -- not used by this run's only variant, kept for config-shape parity
+  top_m_influential_top10: 10    # NEW -- the only topm this run actually uses
+  retrieval_topk: 5
+  retrieval_weights:
+    target_sim: 0.5
+    history_sim: 0.35
+    quality: 0.15
+  num_eval_users: 100
+  quality_gate_enabled: true
+  quality_gate_extractiveness_threshold: 0.5
+  quality_gate_retry_repetition_penalty: 1.8
+  variants:
+    - attribution_retrieval_v2_top10
+
+eval:
+  ranking_k: 10
+  bootstrap_resamples: 1000
+  alpha: 0.05
+
+paths:
+  results_dir: results/amazon_beauty_dev_openai_v2_top10
+  checkpoint_dir: results/amazon_beauty_dev/checkpoints   # same trained SASRec model, not regenerated

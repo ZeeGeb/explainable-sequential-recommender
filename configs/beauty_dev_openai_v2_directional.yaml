@@ -1,0 +1,79 @@
+# Condition "B+direction" (attribution_retrieval_v2_directional): same
+# THREE items as B (beauty_dev_openai_v2.yaml, top_m_influential=3 --
+# UNCHANGED, not a new selection), with each item's signed Integrated
+# Gradients direction (SUPPORTS/OPPOSES/UNCLEAR) communicated to the
+# generator (src/explain/attribution.py's classify_signed_direction(), same
+# convention as the offline signed-attribution audit).
+#
+# Completes the 2x2 (evidence count x direction-aware) ablation alongside:
+#   B  = beauty_dev_openai_v2.yaml                    (3 items,  no direction)
+#   C  = beauty_dev_openai_v2_top10.yaml               (10 items, no direction)
+#   D  = beauty_dev_openai_v2_top10_directional.yaml   (10 items, direction)
+#   this = beauty_dev_openai_v2_directional.yaml        (3 items,  direction)
+# B vs this isolates "does direction alone help", independent of C's
+# evidence-count change -- compare against B, not C or D, for a clean
+# single-factor contrast.
+#
+# Before running: export OPENAI_API_KEY in this shell (never hardcode it
+# here or anywhere else).
+#
+# Usage:
+#   python -m src.generate_explanations --config configs/beauty_dev_openai_v2_directional.yaml
+
+dataset:
+  name: amazon_beauty_dev
+  category: Beauty_and_Personal_Care
+  hf_dataset: McAuley-Lab/Amazon-Reviews-2023
+  raw_dir: data/raw/amazon_beauty
+  processed_csv: data/processed/amazon_beauty_small.csv
+  evidence_dir: data/indices/amazon_beauty_dev
+
+preprocessing:
+  min_user_interactions: 5
+  min_item_interactions: 5
+  max_seq_len: 50
+  review_snippet_chars: 300
+
+model:
+  seq_len: 50
+  emb_dim: 128
+  n_heads: 4
+  n_layers: 2
+  dropout: 0.2
+  backbone: sasrec
+
+training:
+  batch_size: 128
+  lr: 0.001
+  epochs: 10
+  num_neg: 1
+  weight_decay: 0.0
+  mask_prob: 0.2
+  seeds: [42]
+
+explanation:
+  retriever_model: sentence-transformers/all-MiniLM-L6-v2
+  generator_backend: openai
+  generator_model: gpt-4o-mini
+  ig_steps: 32
+  top_m_influential: 3           # SAME as B -- this run's selection, unchanged
+  retrieval_topk: 5
+  retrieval_weights:
+    target_sim: 0.5
+    history_sim: 0.35
+    quality: 0.15
+  num_eval_users: 100
+  quality_gate_enabled: true
+  quality_gate_extractiveness_threshold: 0.5
+  quality_gate_retry_repetition_penalty: 1.8
+  variants:
+    - attribution_retrieval_v2_directional
+
+eval:
+  ranking_k: 10
+  bootstrap_resamples: 1000
+  alpha: 0.05
+
+paths:
+  results_dir: results/amazon_beauty_dev_openai_v2_directional
+  checkpoint_dir: results/amazon_beauty_dev/checkpoints   # same trained SASRec model, not regenerated

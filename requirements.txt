@@ -1,0 +1,18 @@
+torch>=2.2
+transformers>=4.45
+sentence-transformers>=3.0
+captum>=0.7
+faiss-cpu>=1.8
+pandas>=2.2
+numpy>=1.26
+scikit-learn>=1.5
+matplotlib>=3.9
+tqdm>=4.66
+pyyaml>=6.0
+scipy>=1.11
+rouge-score>=0.1.2
+sacrebleu>=2.4
+bert-score>=0.3.13
+datasets==2.21.0  # pinned: McAuley-Lab/Amazon-Reviews-2023 is script-based; datasets>=4.0 removed script loading entirely
+huggingface_hub>=0.24
+jupyter>=1.0

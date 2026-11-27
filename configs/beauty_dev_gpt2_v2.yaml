@@ -1,0 +1,69 @@
+# Same dataset/model/checkpoint/evidence index/retrieval weights as
+# beauty_dev_openai_v2.yaml -- swaps in raw GPT-2 (124M, not instruction-
+# tuned) as the generator, v2 (attribution_retrieval_v2) only. GPT-2 needs a
+# different generator class (src/explain/gpt2_generator.py): it's a causal/
+# decoder-only LM, not seq2seq like FLAN-T5, so generate() must slice off
+# the echoed prompt tokens, and its 1024-token context is much smaller.
+# Not instruction-tuned, so it isn't trained to follow "write an explanation
+# because..." instructions zero-shot the way FLAN-T5/GPT-4o-mini are.
+#
+# Usage:
+#   python -m src.generate_explanations --config configs/beauty_dev_gpt2_v2.yaml
+
+dataset:
+  name: amazon_beauty_dev
+  category: Beauty_and_Personal_Care
+  hf_dataset: McAuley-Lab/Amazon-Reviews-2023
+  raw_dir: data/raw/amazon_beauty
+  processed_csv: data/processed/amazon_beauty_small.csv
+  evidence_dir: data/indices/amazon_beauty_dev
+
+preprocessing:
+  min_user_interactions: 5
+  min_item_interactions: 5
+  max_seq_len: 50
+  review_snippet_chars: 300
+
+model:
+  seq_len: 50
+  emb_dim: 128
+  n_heads: 4
+  n_layers: 2
+  dropout: 0.2
+  backbone: sasrec
+
+training:
+  batch_size: 128
+  lr: 0.001
+  epochs: 10
+  num_neg: 1
+  weight_decay: 0.0
+  mask_prob: 0.2
+  seeds: [42]
+
+explanation:
+  retriever_model: sentence-transformers/all-MiniLM-L6-v2
+  generator_backend: gpt2
+  generator_model: gpt2
+  ig_steps: 32
+  top_m_influential: 3
+  retrieval_topk: 5
+  retrieval_weights:
+    target_sim: 0.5
+    history_sim: 0.35
+    quality: 0.15
+  num_eval_users: 100
+  quality_gate_enabled: true
+  quality_gate_extractiveness_threshold: 0.5
+  quality_gate_retry_repetition_penalty: 1.8
+  variants:
+    - attribution_retrieval_v2
+
+eval:
+  ranking_k: 10
+  bootstrap_resamples: 1000
+  alpha: 0.05
+
+paths:
+  results_dir: results/amazon_beauty_dev_gpt2_v2
+  checkpoint_dir: results/amazon_beauty_dev/checkpoints   # same trained SASRec model, not regenerated

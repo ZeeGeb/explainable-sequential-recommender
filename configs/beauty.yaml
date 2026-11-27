@@ -1,0 +1,56 @@
+dataset:
+  name: amazon_beauty
+  category: Beauty_and_Personal_Care
+  hf_dataset: McAuley-Lab/Amazon-Reviews-2023
+  raw_dir: data/raw/amazon_beauty
+  processed_csv: data/processed/amazon_beauty.csv
+  evidence_dir: data/indices/amazon_beauty
+
+preprocessing:
+  min_user_interactions: 5
+  min_item_interactions: 5
+  max_seq_len: 50
+  review_snippet_chars: 300
+
+model:
+  seq_len: 50
+  emb_dim: 128
+  n_heads: 4          # SASRec.pytorch reference default is 1; left configurable, not forced to match
+  n_layers: 2
+  dropout: 0.2
+  backbone: sasrec   # one of: sasrec, bert4rec, popularity
+
+training:
+  batch_size: 128
+  lr: 0.001
+  epochs: 10   # smoke-test value; reference trains up to 1000
+  num_neg: 1           # NOT used by sasrec (the reference always samples exactly 1 negative/position); applies only to other backbones, where implemented
+  weight_decay: 0.0
+  mask_prob: 0.2        # only used by bert4rec, where implemented
+  seeds: [42, 43, 44, 45, 46]
+
+explanation:
+  retriever_model: sentence-transformers/all-MiniLM-L6-v2
+  flan_model: google/flan-t5-base
+  ig_steps: 32
+  top_m_influential: 3
+  retrieval_topk: 5
+  retrieval_weights:
+    target_sim: 0.5
+    history_sim: 0.35
+    quality: 0.15
+  num_eval_users: 200   # sample size for explanation / faithfulness eval
+  variants:
+    - none
+    - raw_history
+    - retrieval_only
+    - attribution_retrieval
+
+eval:
+  ranking_k: 10
+  bootstrap_resamples: 1000
+  alpha: 0.05
+
+paths:
+  results_dir: results/amazon_beauty
+  checkpoint_dir: results/amazon_beauty/checkpoints

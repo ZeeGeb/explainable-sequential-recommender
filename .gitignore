@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Virtual env (regenerate with: pip install -r requirements.txt)
+venv/
+
+# Data and generated artifacts -- large, regenerable, see README "Repository structure"
+data/raw/
+data/processed/
+data/indices/
+results/
+
+# Secrets -- NEVER commit
+.env
+*.env
+src/.env

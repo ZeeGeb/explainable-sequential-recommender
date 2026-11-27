@@ -1,0 +1,74 @@
+# Yelp companion to configs/beauty_dev_openai_v2_top10_directional.yaml --
+# Condition D (attribution_retrieval_v2_top10_directional): same ten
+# IG-selected items as Condition C (yelp_dev_openai_v2_top10.yaml) --
+# selection logic untouched -- but each item's USER EVIDENCE entry is now
+# labeled SUPPORTS/OPPOSES/UNCLEAR from its signed Integrated Gradients
+# attribution (src/explain/attribution.py's classify_signed_direction()).
+# Compare against yelp_dev_openai_v2_top10.yaml's output for a clean C-vs-D
+# contrast (same item count and selection, direction label is the only
+# difference).
+#
+# Before running: export OPENAI_API_KEY in this shell (never hardcode it
+# here or anywhere else).
+#
+# Usage:
+#   python -m src.generate_explanations --config configs/yelp_dev_openai_v2_top10_directional.yaml
+
+dataset:
+  name: yelp_dev
+  category: null
+  hf_dataset: null   # Yelp Open Dataset must be downloaded manually, see README
+  raw_dir: data/raw/yelp
+  processed_csv: data/processed/yelp_small.csv
+  evidence_dir: data/indices/yelp
+
+preprocessing:
+  min_user_interactions: 5
+  min_item_interactions: 5
+  max_seq_len: 50
+  review_snippet_chars: 300
+
+model:
+  seq_len: 50
+  emb_dim: 128
+  n_heads: 4
+  n_layers: 2
+  dropout: 0.2
+  backbone: sasrec
+
+training:
+  batch_size: 128
+  lr: 0.001
+  epochs: 10
+  num_neg: 1
+  weight_decay: 0.0
+  mask_prob: 0.2
+  seeds: [42]
+
+explanation:
+  retriever_model: sentence-transformers/all-MiniLM-L6-v2
+  generator_backend: openai
+  generator_model: gpt-4o-mini
+  ig_steps: 32
+  top_m_influential: 3           # UNCHANGED -- not used by this run's only variant, kept for config-shape parity
+  top_m_influential_top10: 10    # MUST match yelp_dev_openai_v2_top10.yaml -- this is what makes D's items identical to C's
+  retrieval_topk: 5
+  retrieval_weights:
+    target_sim: 0.5
+    history_sim: 0.35
+    quality: 0.15
+  num_eval_users: 100
+  quality_gate_enabled: true
+  quality_gate_extractiveness_threshold: 0.5
+  quality_gate_retry_repetition_penalty: 1.8
+  variants:
+    - attribution_retrieval_v2_top10_directional
+
+eval:
+  ranking_k: 10
+  bootstrap_resamples: 1000
+  alpha: 0.05
+
+paths:
+  results_dir: results/yelp_dev_openai_v2_top10_directional
+  checkpoint_dir: results/yelp_dev/checkpoints   # same trained SASRec model, not regenerated

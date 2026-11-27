@@ -1,0 +1,68 @@
+# Retrieval-weight sensitivity ablation, config 2 of 4 ("balanced"): shifts
+# weight from target similarity toward the IG-selected-history similarity
+# term.
+#
+# Only runs the attribution_retrieval variant: retrieval_weights has no effect
+# on raw_history or retrieval_only (see src/explain/retrieval.py's retrieve() --
+# weights are only applied when history_query is provided), so those are
+# already covered by beauty_dev_flant5base.yaml's main run.
+#
+# Usage:
+#   python -m src.generate_explanations --config configs/beauty_dev_flant5base_w2.yaml
+
+dataset:
+  name: amazon_beauty_dev
+  category: Beauty_and_Personal_Care
+  hf_dataset: McAuley-Lab/Amazon-Reviews-2023
+  raw_dir: data/raw/amazon_beauty
+  processed_csv: data/processed/amazon_beauty_small.csv
+  evidence_dir: data/indices/amazon_beauty_dev
+
+preprocessing:
+  min_user_interactions: 5
+  min_item_interactions: 5
+  max_seq_len: 50
+  review_snippet_chars: 300
+
+model:
+  seq_len: 50
+  emb_dim: 128
+  n_heads: 4
+  n_layers: 2
+  dropout: 0.2
+  backbone: sasrec
+
+training:
+  batch_size: 128
+  lr: 0.001
+  epochs: 10
+  num_neg: 1
+  weight_decay: 0.0
+  mask_prob: 0.2
+  seeds: [42]
+
+explanation:
+  retriever_model: sentence-transformers/all-MiniLM-L6-v2
+  flan_model: google/flan-t5-base
+  ig_steps: 32
+  top_m_influential: 3
+  retrieval_topk: 5
+  retrieval_weights:
+    target_sim: 0.35   # down from 0.50 (current/w1)
+    history_sim: 0.50   # up from 0.35
+    quality: 0.15
+  num_eval_users: 100
+  quality_gate_enabled: true
+  quality_gate_extractiveness_threshold: 0.5
+  quality_gate_retry_repetition_penalty: 1.8
+  variants:
+    - attribution_retrieval
+
+eval:
+  ranking_k: 10
+  bootstrap_resamples: 1000
+  alpha: 0.05
+
+paths:
+  results_dir: results/amazon_beauty_dev_flant5base_w2
+  checkpoint_dir: results/amazon_beauty_dev/checkpoints
